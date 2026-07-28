@@ -1,0 +1,28 @@
+{
+	"folders": {},
+	"connections": {
+		"mariaDB-19d438ac35f-41ca2d0bc55f978a": {
+			"provider": "mysql",
+			"driver": "mariaDB",
+			"name": "MariaDB@db",
+			"configuration": {
+				"host": "db",
+				"port": "3306",
+				"database": "dfs",
+				"user": "dfs",
+				"password": "dfs",
+				"url": "jdbc:mariadb://db:3306/dfs",
+				"configurationType": "MANUAL",
+				"type": "dev",
+				"closeIdleConnection": true,
+				"provider-properties": {
+					"@dbeaver-show-all-dbs@": "false"
+				},
+				"auth-model": "native",
+				"bootstrap": {
+					"autocommit": true
+				}
+			}
+		}
+	}
+}

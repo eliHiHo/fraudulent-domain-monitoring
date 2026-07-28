@@ -1,0 +1,8 @@
+pytest
+pytest-asyncio
+peewee
+PyICU
+vt-py
+opencv-python
+scikit-image
+playwright

@@ -1,0 +1,164 @@
+networks:
+    internal:
+
+volumes:
+    grafana:
+
+services:
+    server:
+        image: fraudulent-domain-monitoring
+        container_name: server
+        build:
+            dockerfile: docker/Dockerfile
+            context: ..
+        environment:
+            - TYPE=SERVER
+        restart: unless-stopped
+        volumes:
+            - ./dfs/trustworthy-domains.csv:/opt/fraudulent-domain-monitoring/trustworthy-domains.csv
+        tmpfs:
+            - /tmp
+        ports:
+            - 8080:8080
+        depends_on:
+            - db
+        networks:
+            - internal
+
+    worker:
+        env_file: ".env"
+        build:
+            dockerfile: docker/Dockerfile
+            context: ..
+        environment:
+            - TYPE=WORKER
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock
+            - ./dfs/trustworthy-domains.csv:/opt/fraudulent-domain-monitoring/trustworthy-domains.csv
+        restart: unless-stopped
+        tmpfs:
+            - /tmp
+        depends_on:
+            - db
+            - server
+        networks:
+            - internal
+        deploy:
+            mode: replicated
+            replicas: 2
+
+    db:
+        image: mariadb:lts
+        container_name: db
+        restart: unless-stopped
+        environment:
+            - MARIADB_ROOT_PASSWORD=root
+            - MYSQL_ROOT_HOST=dbeaver
+            - MYSQL_USER=dfs
+            - MYSQL_PASSWORD=dfs
+            - MYSQL_DATABASE=dfs
+        volumes:
+            - ./mariadb:/var/lib/mysql
+        networks:
+            - internal
+
+    # username: dfs; password: dfs
+    dbeaver:
+        image: dbeaver/cloudbeaver:latest
+        container_name: dbeaver
+        restart: unless-stopped
+        ports:
+            - 8978:8978
+        environment:
+            - CB_SERVER_URL=127.0.0.1:8978
+            - CB_SERVER_NAME=Cloudbeaver
+            - CB_ADMIN_NAME=root
+            - CB_ADMIN_PASSWORD=root
+            - CLOUDBEAVER_APP_GRANT_CONNECTIONS_ACCESS_TO_ANONYMOUS_TEAM=true
+        volumes:
+            - ./cloudbeaver/data-sources.json:/opt/cloudbeaver/workspace/GlobalConfiguration/.dbeaver/data-sources.json:ro
+        depends_on:
+            - db
+        networks:
+            - internal
+
+    # username: admin; password: admin
+    grafana:
+        image: grafana/grafana-enterprise
+        container_name: grafana
+        restart: unless-stopped
+        environment:
+            - DB_HOST=db
+            - DB_PORT=3306
+            - DB_USER=dfs
+            - DB_PASSWORD=dfs
+            - DB_DATABASE=dfs
+        ports:
+          - '9090:3000'
+        volumes:
+            - grafana:/var/lib/grafana
+            - ./grafana/default-dashboard.json:/var/lib/grafana/dashboards/Main.json
+            - ./grafana/grafana.ini:/etc/grafana/grafana.ini
+            - ./grafana/default-datasource.yml:/etc/grafana/provisioning/datasources/mysql.yml
+        networks:
+            - internal
+
+    test:
+        image: fraudulent-domain-monitoring
+        environment:
+            - TYPE=TEST
+            - WORKER_ID=1
+            - PYTHONPATH=/opt/fraudulent-domain-monitoring/src
+            - PYTHONDONTWRITEBYTECODE=1
+        env_file: ".env"
+        volumes:
+            - ..:/opt/fraudulent-domain-monitoring
+            - ./dfs/trustworthy-domains.csv:/opt/fraudulent-domain-monitoring/trustworthy-domains.csv
+        working_dir: /opt/fraudulent-domain-monitoring
+        tmpfs:
+            - /tmp
+        networks:
+            - internal
+        depends_on:
+            - db
+        entrypoint: ["su", "pyrunner", "-c", "python3 -m pytest"]
+
+    #############################################################################################
+    #############################################################################################
+    #############################################################################################
+
+    demo-daimlertruck:
+        container_name: demo-daimlertruck
+        volumes:
+            - ../demos/daimlertruck.de.html:/index.html
+        image: python:3.12.13-alpine3.24
+        entrypoint: ["python", "-m", "http.server", "80"]
+        networks:
+            - internal
+
+    demo-ssi-schaefer:
+        container_name: demo-ssi-schaefer
+        volumes:
+            - ../demos/ssi-schaefer.com.html:/index.html
+        image: python:3.12.13-alpine3.24
+        entrypoint: ["python", "-m", "http.server", "80"]
+        networks:
+            - internal
+
+    demo-n-ergie:
+        container_name: demo-n-ergie
+        volumes:
+            - ../demos/n-ergie.de.html:/index.html
+        image: python:3.12.13-alpine3.24
+        entrypoint: ["python", "-m", "http.server", "80"]
+        networks:
+            - internal
+
+    demo-sparkasse-mainfranken:
+        container_name: demo-sparkasse-mainfranken
+        volumes:
+            - ../demos/sparkasse-mainfranken.de.html:/index.html
+        image: python:3.12.13-alpine3.24
+        entrypoint: ["python", "-m", "http.server", "80"]
+        networks:
+            - internal

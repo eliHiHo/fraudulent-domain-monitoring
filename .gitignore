@@ -1,0 +1,42 @@
+/docker/mariadb/**
+!/docker/mariadb/.gitkeep
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env_TEMPLATE
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Test and runtime output
+test_performance_results
+/trustworthy-domains.csv
+/test_performance_results.log
+
+# Local demo-production material; not part of the software repository
+/Frame-*.png
+/demo-analysis/
+/final_demo.mp4
+/scripts/
+/video/
+/video.zip
+*.kdenlive
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
